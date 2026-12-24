@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ResumeBoost — Free Student Resume Builder</title>
+<style>
+:root{--blue:#2457d6;--ink:#172033;--muted:#65718a;--line:#dce2ed;--bg:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif}
+header{background:#14264b;color:white;padding:22px 16px}header .wrap,main{max-width:1050px;margin:auto}
+h1{margin:0;font-size:27px}header p{margin:4px 0 0;color:#dbe5ff}
+main{padding:20px 14px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px #16264b0a}
+.progress{height:8px;background:#e8edf7;border-radius:20px;overflow:hidden;margin:12px 0 18px}.progress span{display:block;height:100%;background:var(--blue);width:10%}
+.small{color:var(--muted);font-size:13px}.stepcount{color:var(--blue);font-weight:700;font-size:13px}
+label{display:block;font-weight:650;margin:13px 0 5px}input,textarea,select{width:100%;padding:11px 12px;border:1px solid #cbd3e2;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:88px;resize:vertical}.hint{font-size:12px;color:var(--muted);margin-top:4px}
+button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#edf1fa;color:#263b68}button:disabled{opacity:.4;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.template-list{display:flex;gap:8px;flex-wrap:wrap}.template-list button{flex:1;min-width:90px}
+.preview{min-height:400px}.resume{background:white;color:#202633;padding:24px;min-height:450px;border:1px solid #e4e7ee;overflow-wrap:anywhere}
+.resume h2{font-size:25px;margin:0}.resume .contact{font-size:12px;color:#555;margin:4px 0 15px}.resume h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #9ca7ba;padding-bottom:3px;margin:16px 0 5px}.resume p{margin:4px 0;font-size:13px;white-space:pre-wrap}
+.resume.modern{border-top:9px solid #2457d6}.resume.minimal{border:0;padding:12px}
+.hidden{display:none!important}.score{font-size:32px;font-weight:800;color:var(--blue)}.tag{display:inline-block;background:#eef3ff;color:#234aaf;border-radius:30px;padding:4px 9px;margin:3px;font-size:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.preview{order:2}}
+@media print{body{background:white}.no-print,header,.builder{display:none!important}main{padding:0}.layout{display:block}.panel{border:0;box-shadow:none;padding:0}.preview{display:block!important}.resume{border:0;min-height:0;padding:18mm 16mm}.resume.modern{border-top:8px solid #2457d6}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>ResumeBoost</h1><p>Build a student or fresher resume — free, simple, and without watermarks.</p></div></header>
+<main>
+<div class="layout">
+<section class="panel builder no-print">
+<div class="stepcount" id="stepCount">STEP 1 OF 10</div><div class="progress"><span id="progress"></span></div>
+<h2 id="stepTitle">Personal details</h2><p class="small" id="stepHelp">Add the details you want employers to use to contact you. You can skip anything you don't have.</p>
+<div id="fields"></div>
+<div class="actions"><button class="secondary" id="backBtn" onclick="move(-1)">Back</button><button class="secondary" onclick="skipStep()">Skip this step</button><button id="nextBtn" onclick="move(1)">Next</button></div>
+<p class="hint">Your answers stay in this browser on this device. Don't use a shared device if you want to keep them private.</p>
+</section>
+<section class="panel preview">
+<div class="no-print">
+<h2>Your resume preview</h2><p class="small">The preview updates as you enter information. Choose a free template below.</p>
+<div class="template-list"><button class="secondary" onclick="setTemplate('professional')">Professional</button><button class="secondary" onclick="setTemplate('modern')">Modern</button><button class="secondary" onclick="setTemplate('minimal')">Minimal</button></div>
+<div class="actions"><button onclick="generateReport()">Check ATS estimate</button><button class="secondary" onclick="printResume()">Save as PDF</button></div>
+<div id="report" class="small"></div>
+</div>
+<div id="resume" class="resume"><h2>Your Name</h2><div class="contact">Your contact details will appear here</div><p>Complete the questions to build your resume.</p></div>
+</section>
+</div>
+<div class="panel no-print" style="margin-top:18px">
+<h3>Before you publish</h3><p class="small">ResumeBoost creates an estimated keyword and completeness score. It is not a real employer ATS result and cannot guarantee interviews or hiring. Never add skills, qualifications, or experience you do not actually have.</p>
+</div>
+</main>
+<script>
+const steps=[
+{title:"Personal details",help:"Add contact details. You may skip any field.",fields:[["name","Full name","text"],["email","Email address","email"],["phone","Phone number","tel"],["city","City / location","text"],["linkedin","LinkedIn or portfolio link","url"]]},
+{title:"Career objective",help:"In 2–3 sentences, describe the role you want and what you can contribute.",fields:[["objective","Career objective / summary","textarea"]]},
+{title:"Education",help:"Add your current or highest education. Include marks only if you want to.",fields:[["education","Course, college/school, year, grade (if available)","textarea"]]},
+{title:"Skills",help:"List only skills you can honestly demonstrate. Separate them with commas.",fields:[["skills","Your skills","textarea"]]},
+{title:"Projects",help:"Mention academic, personal, or college projects and what you did.",fields:[["projects","Project name, tools used, your contribution, result","textarea"]]},
+{title:"Internship",help:"If you have no internship, skip this step.",fields:[["internship","Organisation, role, dates, work done","textarea"]]},
+{title:"Work experience",help:"Part-time, freelance, volunteering, and full-time experience can be included if relevant.",fields:[["experience","Employer, role, dates, responsibilities","textarea"]]},
+{title:"Certifications and achievements",help:"Add relevant certificates, awards, competitions, or accomplishments.",fields:[["certifications","Certifications","textarea"],["achievements","Achievements / awards","textarea"]]},
+{title:"Activities and languages",help:"Include clubs, leadership, volunteering, interests, and languages you can use.",fields:[["activities","Activities / leadership / volunteering","textarea"],["languages","Languages","text"]]},
+{title:"Target role and job description",help:"This helps estimate keyword alignment and suggest career directions. Paste a job description if you have one.",fields:[["target","Target job role","text"],["jobdesc","Job description (optional)","textarea"]]}
+];
+const data={};let current=0,template="professional";
+try{Object.assign(data,JSON.parse(localStorage.getItem("rb_data")||"{}"));}catch(e){}
+const fields=document.getElementById("fields");
+function save(){try{localStorage.setItem("rb_data",JSON.stringify(data));}catch(e){}renderResume();}
+function renderStep(){
+let s=steps[current];document.getElementById("stepCount").textContent=`STEP ${current+1} OF ${steps.length}`;
+document.getElementById("stepTitle").textContent=s.title;document.getElementById("stepHelp").textContent=s.help;
+document.getElementById("progress").style.width=((current+1)/steps.length*100)+"%";
+fields.innerHTML="";
+s.fields.forEach(([key,label,type])=>{let wrap=document.createElement("div");let l=document.createElement("label");l.textContent=label;l.htmlFor=key;let el=type==="textarea"?document.createElement("textarea"):document.createElement("input");el.id=key;el.type=type==="textarea"?"text":type;el.value=data[key]||"";el.placeholder="Optional — leave blank if not applicable";el.addEventListener("input",()=>{data[key]=el.value;save()});wrap.append(l,el);fields.append(wrap)});
+document.getElementById("backBtn").disabled=current===0;document.getElementById("nextBtn").textContent=current===steps.length-1?"Finish":"Next";
+}
+function move(dir){if(dir>0&&current===steps.length-1){document.querySelector(".builder").classList.add("hidden");generateReport();return}current=Math.max(0,Math.min(steps.length-1,current+dir));renderStep()}
+function skipStep(){current=Math.min(steps.length-1,current+1);renderStep()}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function section(title,value){return value?`<h3>${title}</h3><p>${esc(value)}</p>`:""}
+function renderResume(){
+let name=esc(data.name||"Your Name"),contact=[data.email,data.phone,data.city,data.linkedin].filter(Boolean).map(esc).join(" · ");
+document.getElementById("resume").className="resume "+template;
+document.getElementById("resume").innerHTML=`<h2>${name}</h2><div class="contact">${contact||"Add contact details in the form"}</div>
+${section("Profile",data.objective)}${section("Education",data.education)}${section("Skills",data.skills)}${section("Projects",data.projects)}${section("Internship",data.internship)}${section("Experience",data.experience)}${section("Certifications",data.certifications)}${section("Achievements",data.achievements)}${section("Activities",data.activities)}${section("Languages",data.languages)}`;
+}
+function setTemplate(t){template=t;renderResume()}
+function generateReport(){
+let text=Object.values(data).join(" ").toLowerCase(),jd=(data.jobdesc||"").toLowerCase();
+let keywords=jd.match(/[a-z][a-z+#.]{2,}/g)||[],unique=[...new Set(keywords)].filter(x=>!["the","and","with","for","you","are","our","will","this","that","from","have","has","your","job","role","work","skills","years","experience","ability","knowledge","team"].includes(x));
+let matched=unique.filter(k=>text.includes(k)),missing=unique.filter(k=>!text.includes(k));
+let filled=["name","email","phone","objective","education","skills","projects","target"].filter(k=>(data[k]||"").trim()).length;
+let score=Math.min(100,Math.round((filled/8)*55+(unique.length?matched.length/unique.length*45:20)));
+let roles=careerRoles();let out=`<h3>ATS compatibility estimate</h3><div class="score">${score}/100</div><p>This is a basic ResumeBoost estimate based on section completeness and job-description keyword overlap — not a real ATS result or hiring guarantee.</p>`;
+if(unique.length)out+=`<p><b>Matched keywords:</b> ${matched.slice(0,15).map(esc).join(", ")||"None detected"}<br><b>Potentially missing:</b> ${missing.slice(0,15).map(esc).join(", ")||"No obvious missing keywords"}</p><p>Add a missing keyword only if it truthfully describes your ability.</p>`;
+out+=`<h3>Career suggestions</h3>${roles.map(r=>`<p><b>${r[0]}</b> — ${r[1]}</p>`).join("")}<p class="hint">These are profile-based career ideas, not live vacancies or a prediction of getting hired.</p>`;
+document.getElementById("report").innerHTML=out;
+}
+function careerRoles(){
+let s=((data.skills||"")+" "+(data.education||"")+" "+(data.projects||"")+" "+(data.target||"")).toLowerCase(),arr=[];
+const add=(name,why)=>arr.push([name,why]);
+if(/python|java|javascript|html|css|program|coding|computer|it |computer science/.test(s)){add("Junior software / web developer","Build a portfolio with 2–3 working projects and practise programming fundamentals.");add("QA / software tester","Learn test cases, bug reporting, and basic automation.");}
+if(/excel|sql|data|statistics|power bi|tableau/.test(s)){add("Junior data analyst","Strengthen Excel, SQL, data cleaning, and dashboard projects.");add("MIS / reporting assistant","Practise spreadsheets, reporting accuracy, and presentation of insights.");}
+if(/design|figma|ui|ux|photoshop|illustrator/.test(s)){add("UI / visual design assistant","Create a small portfolio showing design decisions and accessible layouts.");}
+if(/marketing|social|content|writing|communication/.test(s)){add("Digital marketing / content assistant","Build sample campaigns and learn analytics, SEO, and clear writing.");}
+if(/commerce|account|finance|tally|tax/.test(s)){add("Accounts assistant","Practise accounting basics, spreadsheets, and relevant accounting software.");}
+if(/mechanical|electrical|civil|electronics/.test(s)){add("Graduate trainee in your engineering field","Showcase practical projects, tools, safety awareness, and core subject knowledge.");}
+if(!arr.length)add("Entry-level trainee / internship in your study area","Use your coursework and projects to identify a specialisation; build one practical project to demonstrate it.");
+return arr.slice(0,5)
+}
+function printResume(){renderResume();window.print()}
+renderStep();renderResume();
+</script>
+</body></html>
